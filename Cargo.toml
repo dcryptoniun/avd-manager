@@ -1,6 +1,6 @@
 [package]
 name = "avd-manager"
-version = "2.0.0"
+version = "3.0.0"
 description = "A fast, native cross-platform Android Virtual Device Manager built with Rust and GPUI"
 authors = ["0xM", "dcryptoniun"]
 license = "MIT"

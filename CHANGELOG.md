@@ -5,6 +5,29 @@ All notable changes to AVD Manager will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0](https://github.com/dcryptoniun/avd-manager/compare/v2.0.0...v3.0.0) (2026-12-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* rebuild AVD Manager v2.0.0 in pure Rust + GPUI Kit
+
+### Features
+
+* Add auto-updater and signing keys ([67a0d57](https://github.com/dcryptoniun/avd-manager/commit/67a0d57af54bcb3b32ca374defdced6a7384ca95))
+* Add AVD settings editor and fix data wipe path resolution (v1.0.7) ([6eaacd6](https://github.com/dcryptoniun/avd-manager/commit/6eaacd617e8ba036802f0891f69084b272a2e1b3))
+* Add direct cold boot option for emulators (v1.0.8) ([d04d6fb](https://github.com/dcryptoniun/avd-manager/commit/d04d6fb1a1201c9135bfffd877166464e5ece2f7))
+* global terminal tabs and layout adjustments ([7b7ffdf](https://github.com/dcryptoniun/avd-manager/commit/7b7ffdff28b3276a9ad5e9c382d5998bec034ab7))
+* make version dynamic and add github repo link ([732b41a](https://github.com/dcryptoniun/avd-manager/commit/732b41aed085fa1aa13758803f2ad4041ec86d6f))
+* rebuild AVD Manager v2.0.0 in pure Rust + GPUI Kit ([ba65f1b](https://github.com/dcryptoniun/avd-manager/commit/ba65f1bc8940ffeb403c53e4fd8bae769c2f72d4))
+
+
+### Bug Fixes
+
+* dynamic version in sidebar and correct updater endpoint ([04cc8d8](https://github.com/dcryptoniun/avd-manager/commit/04cc8d80aa891adb99d8956bfe8dd9f9aa694617))
+* Resolve unused TS variable and macOS identifier warning ([a487644](https://github.com/dcryptoniun/avd-manager/commit/a487644164edaa8bf94ec531fe49af8b491e34c7))
+* use openUrl and ExternalLink ([9b00a4d](https://github.com/dcryptoniun/avd-manager/commit/9b00a4d6fd7783ef1251189303ef6c7198afcfcc))
+
 ## [2.0.0] - 2026-12-24
 
 ### Added

@@ -633,7 +633,7 @@ dependencies = [
 
 [[package]]
 name = "avd-manager"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "async-channel",
  "chrono",
