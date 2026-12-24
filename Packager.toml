@@ -1,0 +1,45 @@
+name = "avd-manager"
+product-name = "AVD Manager"
+version = "2.0.0"
+identifier = "com.avdmanager.desktop"
+publisher = "dcryptoniun"
+authors = ["0xM", "dcryptoniun"]
+description = "A fast, native cross-platform Android Virtual Device Manager"
+long-description = """
+Manage Android Virtual Devices (AVDs), emulators, and Android SDK packages without Android Studio.
+Built in pure Rust with GPUI and GPUI Kit for fast startup and low memory usage.
+"""
+homepage = "https://github.com/dcryptoniun/avd-manager"
+license-file = "LICENSE"
+category = "DeveloperTool"
+out-dir = "dist"
+icons = [
+  "assets/icons/32x32.png",
+  "assets/icons/64x64.png",
+  "assets/icons/128x128.png",
+  "assets/icons/128x128@2x.png",
+  "assets/icons/icon.png",
+  "assets/icons/icon.icns",
+  "assets/icons/icon.ico",
+]
+
+[[binaries]]
+path = "avd-manager"
+main = true
+
+[macos]
+minimum-system-version = "13.0"
+
+[deb]
+depends = [
+  "libfontconfig1",
+  "libwayland-client0",
+  "libxkbcommon0",
+  "libxkbcommon-x11-0",
+  "libxcb1",
+  "libvulkan1",
+  "libgtk-3-0",
+]
+
+[nsis]
+display-language-selector = false

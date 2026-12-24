@@ -1,0 +1,46 @@
+[package]
+name = "avd-manager"
+version = "2.0.0"
+description = "A fast, native cross-platform Android Virtual Device Manager built with Rust and GPUI"
+authors = ["0xM", "dcryptoniun"]
+license = "MIT"
+edition = "2024"
+rust-version = "1.100"
+repository = "https://github.com/dcryptoniun/avd-manager"
+
+[lib]
+name = "avd_manager"
+path = "src/lib.rs"
+
+[[bin]]
+name = "avd-manager"
+path = "src/main.rs"
+
+[dependencies]
+gpui-kit = "1.1.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+directories = "6"
+open = "5"
+semver = "1"
+ureq = { version = "3", features = ["json"] }
+chrono = { version = "0.4", features = ["serde"] }
+async-channel = "2"
+rfd = "0.15"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.dev.package]
+gpui-kit = { opt-level = 3 }
+gpui-component = { opt-level = 3 }
+gpui-kit-assets = { opt-level = 3 }
+gpui-base = { opt-level = 3 }
+taffy = { opt-level = 3 }
+ttf-parser = { opt-level = 3 }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
