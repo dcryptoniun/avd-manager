@@ -30,25 +30,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - label: macOS Apple Silicon
+          - label: macOS Universal (arm64 + x86_64)
             os: macos-latest
-            target: aarch64-apple-darwin
-            formats: app,dmg
-            kind: macos
-          - label: macOS Intel
-            os: macos-latest
-            target: x86_64-apple-darwin
-            formats: app,dmg
+            targets: aarch64-apple-darwin x86_64-apple-darwin
             kind: macos
           - label: Linux x86_64
             os: ubuntu-24.04
-            target: x86_64-unknown-linux-gnu
-            formats: deb,appimage
+            targets: x86_64-unknown-linux-gnu
             kind: linux
           - label: Windows x86_64
             os: windows-latest
-            target: x86_64-pc-windows-msvc
-            formats: wix,nsis
+            targets: x86_64-pc-windows-msvc
             kind: windows
 
     steps:
@@ -60,12 +52,12 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: ${{ matrix.kind == 'macos' && 'aarch64-apple-darwin,x86_64-apple-darwin' || matrix.targets }}
 
       - name: Cache Cargo artifacts
         uses: Swatinem/rust-cache@v2
         with:
-          key: release-${{ matrix.target }}
+          key: release-${{ matrix.kind }}
 
       - name: Install Linux dependencies
         if: matrix.kind == 'linux'
@@ -89,60 +81,84 @@ jobs:
           VERSION=$(grep '^version = ' Cargo.toml | head -n1 | cut -d'"' -f2)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Run tests (host architecture)
-        if: matrix.target != 'x86_64-apple-darwin'
-        run: cargo test --locked --target ${{ matrix.target }}
-
-      - name: Build release binary
-        run: cargo build --release --locked --target ${{ matrix.target }}
-
       - name: Install cargo-packager
         uses: taiki-e/install-action@v2
         with:
           tool: cargo-packager
 
-      - name: Package installers
+      - name: Test, build, and package targets
         shell: bash
         run: |
-          mkdir -p dist out-assets
-          BIN_DIR="target/${{ matrix.target }}/release"
-          if [ "${{ matrix.kind }}" = "windows" ]; then
-            cp "${BIN_DIR}/avd-manager.exe" dist/
-          else
-            cp "${BIN_DIR}/avd-manager" dist/
-          fi
-          cargo packager --release --target "${{ matrix.target }}" --formats "${{ matrix.formats }}" --out-dir dist
-
-      - name: Collect installers and portable archive
-        shell: bash
-        run: |
+          set -euo pipefail
           VER="${{ steps.meta.outputs.version }}"
-          TARGET="${{ matrix.target }}"
-          BIN_DIR="target/${TARGET}/release"
+          mkdir -p out-assets
 
-          rm -f dist/avd-manager dist/avd-manager.exe
+          for TARGET in ${{ matrix.targets }}; do
+            echo "::group::Target ${TARGET}"
 
-          if [ "${{ matrix.kind }}" = "windows" ]; then
-            cp dist/*.msi out-assets/ 2>/dev/null || true
-            cp dist/*.exe out-assets/ 2>/dev/null || true
-            mkdir -p stage && cp "${BIN_DIR}/avd-manager.exe" LICENSE README.md stage/
-            7z a "out-assets/avd-manager-${VER}-${TARGET}.zip" ./stage/*
-            rm -rf stage
-          else
-            cp dist/*.dmg out-assets/ 2>/dev/null || true
-            cp dist/*.deb out-assets/ 2>/dev/null || true
-            cp dist/*.AppImage out-assets/ 2>/dev/null || true
-            mkdir -p stage && cp "${BIN_DIR}/avd-manager" LICENSE README.md stage/
-            tar -czf "out-assets/avd-manager-${VER}-${TARGET}.tar.gz" -C stage .
-            rm -rf stage
-          fi
+            # Run unit tests on host architecture (skip cross-compiled x86_64 on arm64 macOS).
+            if [ "${TARGET}" != "x86_64-apple-darwin" ]; then
+              cargo test --locked --target "${TARGET}"
+            fi
 
-          ls -la out-assets/
+            cargo build --release --locked --target "${TARGET}"
+
+            rm -rf dist
+            mkdir -p dist
+            BIN_DIR="target/${TARGET}/release"
+
+            if [ "${{ matrix.kind }}" = "windows" ]; then
+              cp "${BIN_DIR}/avd-manager.exe" dist/
+              cargo packager --release --target "${TARGET}" --formats wix,nsis --out-dir dist
+              rm -f dist/avd-manager.exe
+              cp dist/*.msi out-assets/ 2>/dev/null || true
+              cp dist/*.exe out-assets/ 2>/dev/null || true
+              mkdir -p stage && cp "${BIN_DIR}/avd-manager.exe" LICENSE README.md stage/
+              7z a "out-assets/avd-manager-${VER}-${TARGET}.zip" ./stage/*
+              rm -rf stage
+            elif [ "${{ matrix.kind }}" = "macos" ]; then
+              cp "${BIN_DIR}/avd-manager" dist/
+              cargo packager --release --target "${TARGET}" --formats app,dmg --out-dir dist
+              rm -f dist/avd-manager
+              cp dist/*.dmg out-assets/ 2>/dev/null || true
+              mkdir -p stage && cp "${BIN_DIR}/avd-manager" LICENSE README.md stage/
+              tar -czf "out-assets/avd-manager-${VER}-${TARGET}.tar.gz" -C stage .
+              rm -rf stage
+            else
+              cp "${BIN_DIR}/avd-manager" dist/
+              cargo packager --release --target "${TARGET}" --formats deb --out-dir dist
+              if ! cargo packager --release --target "${TARGET}" --formats appimage --out-dir dist; then
+                echo "Retrying AppImage packaging with fixed AppRun permissions (0755)..."
+                chmod -R a+rX dist/.cargo-packager/appimage/avd-manager.AppDir
+                chmod 0755 dist/.cargo-packager/appimage/avd-manager.AppDir/AppRun
+                export ARCH=x86_64
+                export OUTPUT="${PWD}/dist/avd-manager_${VER}_x86_64.AppImage"
+                export LDAI_OUTPUT="${OUTPUT}"
+                (
+                  cd dist/.cargo-packager/appimage
+                  "${HOME}/.cache/.cargo-packager/AppImage/linuxdeploy-x86_64.AppImage" \
+                    --appimage-extract-and-run \
+                    --appdir avd-manager.AppDir \
+                    --output appimage
+                )
+              fi
+              rm -f dist/avd-manager
+              cp dist/*.deb out-assets/ 2>/dev/null || true
+              cp dist/*.AppImage out-assets/ 2>/dev/null || true
+              mkdir -p stage && cp "${BIN_DIR}/avd-manager" LICENSE README.md stage/
+              tar -czf "out-assets/avd-manager-${VER}-${TARGET}.tar.gz" -C stage .
+              rm -rf stage
+            fi
+
+            echo "::endgroup::"
+          done
+
+          ls -lh out-assets/
 
       - name: Upload platform artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: release-${{ matrix.target }}
+          name: release-${{ matrix.kind }}
           path: out-assets/*
           if-no-files-found: error
 
