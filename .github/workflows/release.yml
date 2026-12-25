@@ -15,16 +15,6 @@ on:
         description: 'Optional existing tag or version label (defaults to Cargo.toml version)'
         required: false
         type: string
-      platform:
-        description: 'Build all platforms or a single platform'
-        required: false
-        type: choice
-        default: 'all'
-        options:
-          - all
-          - macos
-          - linux
-          - windows
 
 permissions:
   contents: write
@@ -36,7 +26,6 @@ jobs:
   build:
     name: Build (${{ matrix.label }})
     runs-on: ${{ matrix.os }}
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == '' || inputs.platform == matrix.kind }}
     strategy:
       fail-fast: false
       matrix:
@@ -190,7 +179,6 @@ jobs:
           merge-multiple: true
 
       - name: Generate SHA256SUMS.txt
-        if: ${{ github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == '' }}
         run: |
           cd all-assets
           sha256sum * > SHA256SUMS.txt
