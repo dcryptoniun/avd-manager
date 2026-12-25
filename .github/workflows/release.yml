@@ -15,6 +15,16 @@ on:
         description: 'Optional existing tag or version label (defaults to Cargo.toml version)'
         required: false
         type: string
+      platform:
+        description: 'Build all platforms or a single platform'
+        required: false
+        type: choice
+        default: 'all'
+        options:
+          - all
+          - macos
+          - linux
+          - windows
 
 permissions:
   contents: write
@@ -26,13 +36,14 @@ jobs:
   build:
     name: Build (${{ matrix.label }})
     runs-on: ${{ matrix.os }}
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == '' || inputs.platform == matrix.kind }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - label: macOS Universal (arm64 + x86_64)
-            os: macos-latest
-            targets: aarch64-apple-darwin x86_64-apple-darwin
+            os: macos-15-intel
+            targets: x86_64-apple-darwin aarch64-apple-darwin
             kind: macos
           - label: Linux x86_64
             os: ubuntu-24.04
@@ -52,7 +63,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.kind == 'macos' && 'aarch64-apple-darwin,x86_64-apple-darwin' || matrix.targets }}
+          targets: ${{ matrix.kind == 'macos' && 'x86_64-apple-darwin,aarch64-apple-darwin' || matrix.targets }}
 
       - name: Cache Cargo artifacts
         uses: Swatinem/rust-cache@v2
@@ -96,8 +107,8 @@ jobs:
           for TARGET in ${{ matrix.targets }}; do
             echo "::group::Target ${TARGET}"
 
-            # Run unit tests on host architecture (skip cross-compiled x86_64 on arm64 macOS).
-            if [ "${TARGET}" != "x86_64-apple-darwin" ]; then
+            # Run unit tests on host architecture (skip cross-compiled arm64 on Intel macOS).
+            if [ "${TARGET}" != "aarch64-apple-darwin" ]; then
               cargo test --locked --target "${TARGET}"
             fi
 
@@ -179,6 +190,7 @@ jobs:
           merge-multiple: true
 
       - name: Generate SHA256SUMS.txt
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == '' }}
         run: |
           cd all-assets
           sha256sum * > SHA256SUMS.txt
